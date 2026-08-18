@@ -38,8 +38,8 @@ const BENTO_LAYOUTS = [
   'md:col-span-1 md:row-span-1',  // Item 1: Pequeno
   'md:col-span-1 md:row-span-1',  // Item 2: Pequeno
   'md:col-span-1 md:row-span-1',  // Item 3: Pequeno
-  'md:col-span-2 md:row-span-1',  // Item 4: Largo
-  'md:col-span-1 md:row-span-1',  // Item 5: Pequeno
+  'md:col-span-1 md:row-span-1',  // Item 4: Pequeno
+  'md:col-span-2 md:row-span-1',  // Item 5: Grande
 ];
 
 // ─── Sub-componente: Card Individual da Galeria ───────────────────────────

@@ -9,7 +9,6 @@ import { Poppins, Quicksand } from 'next/font/google';
 import './globals.css';
 
 //função para calcular diretamente o tempo de fundação da escola e incluir em todos os lugares que precisar
-import type { Metadata } from 'next';
 
 // Função para calcular os anos completos desde a fundação (04/08/1994)
 const calcularAnosDeFundacao = (): number => {

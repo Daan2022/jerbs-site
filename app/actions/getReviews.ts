@@ -20,8 +20,8 @@ export async function getGoogleReviews() {
 
     if (data.reviews) {
       return data.reviews
-        .filter((r) => r.rating >= 4)
-        .map((r, index) => ({
+        .filter((r: any) => r.rating >= 4)
+        .map((r: any, index: number) => ({
           id: r.name || index.toString(),
           authorName: r.authorAttribution?.displayName || "Cliente",
           rating: r.rating,

@@ -9,14 +9,15 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  MapPin, Phone, Mail, Clock, Send, Star, CheckCircle2, 
+import {
+  MapPin, Phone, Mail, Clock, Send, Star, CheckCircle2,
   ChevronRight, ArrowLeft, MessageCircle, User, Baby, Calendar, Target,
   Instagram, Facebook
 } from 'lucide-react';
 import { buscarConfiguracoes, ConfiguracoesEscola } from '@/services/configuracoesService';
 import { salvarLead } from '@/services/supabaseService';
 import Image from 'next/image';
+import { getGoogleReviews } from '@/app/actions/getReviews';
 
 // ─── Interface para dados do formulário ───────────────────────────────────
 interface FormData {
@@ -35,6 +36,18 @@ export default function ContatoSection() {
   const [config, setConfig] = useState<ConfiguracoesEscola | null>(null);
   const [loading, setLoading] = useState(true);
   const [etapa, setEtapa] = useState<number>(1);
+  const [reviews, setReviews] = useState<any[]>([]);
+
+  useEffect(() => {
+    async function fetchReviews() {
+      const data = await getGoogleReviews();
+      if (data && data.length > 0) {
+        setReviews(data);
+      }
+    }
+    fetchReviews();
+  }, []);
+
 
   // Estado do formulário
   const [formData, setFormData] = useState<FormData>({
@@ -124,7 +137,7 @@ export default function ContatoSection() {
       `- Turno: ${formData.turnoDesejado}%0A` +
       `- Objetivo: ${formData.objetivo}%0A` +
       `- Observações: ${formData.observacoes || 'Nenhuma'}`;
-    
+
     return `https://wa.me/55${config?.whatsapp.replace(/\D/g, '')}?text=${msg}`;
   };
 
@@ -163,7 +176,7 @@ export default function ContatoSection() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
             {/* ── Formulário Multi-Step ── */}
             <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="bg-white/10 backdrop-blur-md border border-white/20 rounded-[32px] p-8 lg:p-10 shadow-2xl relative overflow-hidden">
-              
+
               {/* Barra de Progresso */}
               {etapa < 3 && (
                 <div className="flex items-center gap-4 mb-10">
@@ -230,7 +243,7 @@ export default function ContatoSection() {
                       <label className="block text-sm font-bold text-white/80 mb-2">Observações (opcional)</label>
                       <textarea name="observacoes" value={formData.observacoes} onChange={handleChange} rows={3} placeholder="Alguma informação importante?" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all resize-none" />
                     </div>
-                    
+
                     <div className="flex gap-4 pt-2">
                       <button onClick={etapaAnterior} className="flex-1 py-4 rounded-2xl border border-white/10 text-white font-bold flex items-center justify-center gap-2 hover:bg-white/5 transition-all">
                         <ArrowLeft className="w-5 h-5" /> Voltar
@@ -253,7 +266,7 @@ export default function ContatoSection() {
                     </div>
                     <h3 className="text-2xl font-black text-white mb-2">Enviado com sucesso</h3>
                     <p className="text-white/60 text-center mb-8 font-medium">Obrigado! Já recebemos seu contato. Nossa equipe vai retornar pelo WhatsApp.</p>
-                    
+
                     <div className="w-full bg-white/5 rounded-3xl border border-white/10 p-6 mb-8 space-y-4">
                       <h4 className="text-xs font-bold text-[#008FC7] uppercase tracking-widest mb-2">Resumo do envio</h4>
                       <div className="grid grid-cols-2 gap-y-4 text-sm">
@@ -317,6 +330,51 @@ export default function ContatoSection() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Reviews / Testimonials */}
+      <section id="depoimentos" className="py-20 bg-[#0F0F1A]">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-16">
+            <span className="text-[#008FC7] font-bold tracking-wider uppercase text-sm mb-2 block">Avaliações</span>
+            <h2 className="text-3xl md:text-5xl font-black text-white">O que dizem nossos alunos e responsáveis</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {reviews.length > 0 ? (
+              reviews.slice(0, 3).map((review) => (
+                <div key={review.id} className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-3xl p-8 hover:bg-white/10 transition-colors flex flex-col justify-between">
+                  <div className="flex gap-1 mb-4 text-[#F59E0B]">
+                    {Array.from({ length: review.rating }).map((_, i) => (
+                      <Star key={`filled-${i}`} className="w-5 h-5 fill-current" />
+                    ))}
+                    {Array.from({ length: 5 - review.rating }).map((_, i) => (
+                      <Star key={`empty-${i}`} className="w-5 h-5 fill-current" style={{ fill: 'transparent', opacity: 0.3 }} />
+                    ))}
+                  </div>
+                  <p className="text-white/80 italic mb-6 text-sm md:text-base flex-1">
+                    "{review.text}"
+                  </p>
+                  <div className="flex items-center gap-4 mt-auto">
+                    <div className="w-12 h-12 rounded-full overflow-hidden bg-white/10 flex items-center justify-center font-bold text-white text-lg shrink-0">
+                      {review.avatarUrl ? (
+                        <Image src={review.avatarUrl} alt={review.authorName} width={48} height={48} style={{ borderRadius: '50%' }} />
+                      ) : (
+                        review.authorName.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div>
+                      <h5 className="font-bold text-white text-sm md:text-base">{review.authorName}</h5>
+                      <span className="text-xs text-white/50">Via Google Meu Negócio</span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p>Nenhum depoimento cadastrado.</p>
+            )}
           </div>
         </div>
       </section>

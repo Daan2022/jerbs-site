@@ -27,6 +27,11 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'evjqgxfwjqjvzntgbfby.supabase.co',
       },
+
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com',
+      },
     ],
   },
 

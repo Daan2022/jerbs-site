@@ -27,7 +27,6 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'evjqgxfwjqjvzntgbfby.supabase.co',
       },
-
       {
         protocol: 'https',
         hostname: 'lh3.googleusercontent.com',
@@ -54,6 +53,20 @@ const nextConfig = {
   // ─── Turbopack ──────────────────────────────────────────────────────────
   turbopack: {
     root: import.meta.dirname,
+  },
+
+  // ─── Rewrites amigáveis para lojas de aplicativos e URLs alternativas ───
+  async rewrites() {
+    return [
+      {
+        source: '/privacidade',
+        destination: '/politica-de-privacidade',
+      },
+      {
+        source: '/privacy',
+        destination: '/politica-de-privacidade',
+      },
+    ];
   },
 };
 

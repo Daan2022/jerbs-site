@@ -17,10 +17,11 @@ interface ImageUploadProps {
   value: string;
   onChange: (url: string) => void;
   onUploadingChange?: (uploading: boolean) => void;
+  allowUrlInput?: boolean;
   className?: string;
 }
 
-export default function ImageUpload({ label, value, onChange, onUploadingChange, className = '' }: ImageUploadProps) {
+export default function ImageUpload({ label, value, onChange, onUploadingChange, allowUrlInput = true, className = '' }: ImageUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,18 +75,19 @@ export default function ImageUpload({ label, value, onChange, onUploadingChange,
     <div className={`space-y-2 ${className}`}>
       <div className="flex justify-between items-end">
         <label className="text-sm font-semibold text-white/60 block">{label}</label>
-        <span className="text-[10px] text-white/30 uppercase font-bold tracking-tighter">URL ou Upload</span>
+        <span className="text-[10px] text-white/30 uppercase font-bold tracking-tighter">{allowUrlInput ? 'URL ou Upload' : 'Upload'}</span>
       </div>
       
       <div className="space-y-3">
-        {/* Campo para colar URL direta */}
-        <input 
-          type="text"
-          placeholder="Cole a URL da imagem aqui..."
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs focus:border-[#008FC7] outline-none transition-all"
-        />
+        {allowUrlInput && (
+          <input
+            type="text"
+            placeholder="Cole a URL da imagem aqui..."
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs focus:border-[#008FC7] outline-none transition-all"
+          />
+        )}
 
         <div 
           className={`relative group h-40 rounded-2xl border-2 border-dashed transition-all overflow-hidden flex items-center justify-center bg-white/5
@@ -139,7 +141,7 @@ export default function ImageUpload({ label, value, onChange, onUploadingChange,
                 </div>
                 <div className="text-center">
                   <p className="text-xs font-bold">Clique para upload</p>
-                  <p className="text-[9px] uppercase tracking-wider text-white/30">Ou cole a URL acima</p>
+                  {allowUrlInput && <p className="text-[9px] uppercase tracking-wider text-white/30">Ou cole a URL acima</p>}
                 </div>
               </motion.div>
             )}

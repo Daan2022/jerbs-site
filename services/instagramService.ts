@@ -20,8 +20,9 @@ export function normalizarLinkInstagram(value: string): string | null {
   try {
     const url = new URL(value.trim());
     if (url.protocol !== 'https:' || !['instagram.com', 'www.instagram.com'].includes(url.hostname.toLowerCase())) return null;
-    if (!/^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) return null;
-    return `https://www.instagram.com${url.pathname.replace(/\/?$/, '/')}`;
+    const publicacao = url.pathname.match(/^\/(?:[A-Za-z0-9._]{1,30}\/)?(p|reel|tv)\/([A-Za-z0-9_-]+)\/?$/);
+    if (!publicacao) return null;
+    return `https://www.instagram.com/${publicacao[1]}/${publicacao[2]}/`;
   } catch {
     return null;
   }

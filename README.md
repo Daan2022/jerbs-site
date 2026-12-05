@@ -131,7 +131,7 @@ ON CONFLICT DO NOTHING;
 
 Confirme que a consulta inseriu uma linha. A autorização é individual e não concede edição a todas as contas autenticadas. Para remover o acesso de um editor, exclua sua linha dessa tabela pelo SQL Editor.
 
-No painel **Instagram**, cadastre até quatro links de posts ou Reels, em ordem, com um título e, opcionalmente, uma imagem enviada pelo painel. A imagem não é obtida automaticamente do Instagram; use somente imagens autorizadas. A seção aparece no site quando houver publicações cadastradas.
+No painel **Instagram**, cadastre até quatro links de posts ou Reels, inclusive os que contêm o nome do perfil, em ordem, com um título e, opcionalmente, uma imagem enviada pelo painel a partir do dispositivo. Links diretos de imagens não são aceitos, e a imagem não é obtida automaticamente do Instagram; use somente imagens autorizadas. A seção aparece no site quando houver publicações cadastradas.
 
 Os botões das turmas enviam o evento `select_turma` ao GA4 apenas com o consentimento para Analytics. Os parâmetros `turma_id` e `turma_nome` não incluem dados pessoais. Para consultar esses parâmetros em relatórios personalizados, cadastre-os como dimensões personalizadas no GA4.
 

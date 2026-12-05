@@ -102,7 +102,7 @@ export default function InstagramAdmin() {
       <header className="mb-8">
         <h2 className="flex items-center gap-3 text-3xl font-bold"><Instagram className="text-[#008FC7]" /> Instagram</h2>
         <p className="mt-2 text-white/60">Escolha até quatro publicações para mostrar no site, na ordem abaixo. A seleção é manual.</p>
-        <p className="mt-2 text-sm text-white/50">Cole o link do post ou Reel e, se desejar uma prévia, envie uma imagem autorizada. O link não carrega a imagem automaticamente.</p>
+        <p className="mt-2 text-sm text-white/50">Cole o link do post ou Reel e, se desejar uma prévia, envie uma imagem autorizada do seu dispositivo. A prévia não é obtida automaticamente e links diretos de imagens não são aceitos.</p>
       </header>
       {erro && <p role="alert" className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-200">{erro}</p>}
       {mensagem && <p role="status" className="mb-6 rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-green-200">{mensagem}</p>}
@@ -123,7 +123,7 @@ export default function InstagramAdmin() {
                 <label htmlFor={`link-${item.posicao}`} className="block mb-2 text-sm font-semibold text-white/60">Link da publicação</label>
                 <input id={`link-${item.posicao}`} type="url" required value={item.url_publicacao} onChange={e => atualizar(item.posicao, { url_publicacao: e.target.value })} placeholder="https://www.instagram.com/p/..." className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 focus:border-[#008FC7] outline-none" />
               </div>
-              <ImageUpload label="Imagem de prévia (opcional)" value={item.imagem_url || ''} onChange={url => atualizar(item.posicao, { imagem_url: url || null })} onUploadingChange={uploading => setUploads(current => uploading ? [...current, item.posicao] : current.filter(posicao => posicao !== item.posicao))} />
+              <ImageUpload label="Imagem de prévia (opcional)" value={item.imagem_url || ''} onChange={url => atualizar(item.posicao, { imagem_url: url || null })} onUploadingChange={uploading => setUploads(current => uploading ? [...current, item.posicao] : current.filter(posicao => posicao !== item.posicao))} allowUrlInput={false} />
               <div className="flex flex-wrap gap-3">
                 <button type="submit" disabled={ocupado !== null || uploads.includes(item.posicao)} className="inline-flex items-center gap-2 rounded-xl bg-[#008FC7] px-5 py-3 font-bold hover:bg-[#1C75BC] disabled:opacity-50"><Save size={18} /> {ocupado === item.posicao || uploads.includes(item.posicao) ? 'Aguarde...' : 'Salvar'}</button>
                 {existentes.includes(item.posicao) && <button type="button" disabled={ocupado !== null || uploads.includes(item.posicao)} onClick={() => excluir(item.posicao)} className="inline-flex items-center gap-2 rounded-xl bg-red-500/15 px-5 py-3 font-bold text-red-300 hover:bg-red-500/25 disabled:opacity-50"><Trash2 size={18} /> Remover</button>}

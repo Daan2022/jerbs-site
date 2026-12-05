@@ -16,10 +16,11 @@ interface ImageUploadProps {
   label: string;
   value: string;
   onChange: (url: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   className?: string;
 }
 
-export default function ImageUpload({ label, value, onChange, className = '' }: ImageUploadProps) {
+export default function ImageUpload({ label, value, onChange, onUploadingChange, className = '' }: ImageUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -28,6 +29,7 @@ export default function ImageUpload({ label, value, onChange, className = '' }: 
     if (!file) return;
 
     setIsUploading(true);
+    onUploadingChange?.(true);
 
     try {
       // Nome do arquivo único para evitar sobreposição
@@ -59,6 +61,7 @@ export default function ImageUpload({ label, value, onChange, className = '' }: 
       alert('Erro ao fazer upload da imagem.');
     } finally {
       setIsUploading(false);
+      onUploadingChange?.(false);
     }
   };
 

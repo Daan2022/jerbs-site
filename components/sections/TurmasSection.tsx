@@ -8,6 +8,7 @@
 
 import { motion } from 'framer-motion';
 import { Baby, Star, Smile, BookOpen, Rocket } from 'lucide-react';
+import { useTurmaSelection } from '@/components/TurmaSelection';
 
 // ─── Interface para dados de turma ────────────────────────────────────────
 interface TurmaData {
@@ -94,6 +95,7 @@ const TURMAS: TurmaData[] = [
 
 // ─── Sub-componente: Card de Turma ────────────────────────────────────────
 function TurmaCard({ turma, index }: { turma: TurmaData; index: number }) {
+  const { selectTurma } = useTurmaSelection();
   return (
     <motion.div
       initial={{ opacity: 0, y: 40 }}
@@ -161,6 +163,13 @@ function TurmaCard({ turma, index }: { turma: TurmaData; index: number }) {
             </div>
           ))}
         </div>
+        <a
+          href="#contato"
+          onClick={() => selectTurma({ id: turma.id, nome: turma.nome })}
+          className="inline-flex mt-6 font-bold text-sm text-[#1C75BC] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+        >
+          Consultar vagas: {turma.nome} →
+        </a>
       </div>
     </motion.div>
   );

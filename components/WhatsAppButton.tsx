@@ -11,6 +11,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle } from 'lucide-react';
 import { buscarConfiguracoes } from '@/services/configuracoesService';
+import { trackAnalyticsEvent } from '@/services/analytics';
 
 export default function WhatsAppButton() {
   const [whatsapp, setWhatsapp] = useState('');
@@ -37,6 +38,7 @@ export default function WhatsAppButton() {
       {isVisible && (
         <motion.a
           href={`https://wa.me/55${whatsapp}?text=Olá!%20Gostaria%20de%20mais%20informações%20sobre%20a%20escola.`}
+          onClick={() => trackAnalyticsEvent({ name: 'whatsapp_click', origem: 'flutuante' })}
           target="_blank"
           rel="noopener noreferrer"
           initial={{ scale: 0, opacity: 0, y: 20 }}

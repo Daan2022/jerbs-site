@@ -6,27 +6,8 @@
 
 import type { Metadata } from 'next';
 import { Poppins, Quicksand } from 'next/font/google';
+import AnalyticsConsent from '@/components/AnalyticsConsent';
 import './globals.css';
-
-//função para calcular diretamente o tempo de fundação da escola e incluir em todos os lugares que precisar
-
-// Função para calcular os anos completos desde a fundação (04/08/1994)
-const calcularAnosDeFundacao = (): number => {
-  const dataFundacao = new Date(1994, 7, 4); // Mês 7 = Agosto no JavaScript (0 a 11)
-  const hoje = new Date();
-  
-  let anos = hoje.getFullYear() - dataFundacao.getFullYear();
-  const diferencaMes = hoje.getMonth() - dataFundacao.getMonth();
-
-  // Subtrai 1 ano se ainda não chegou ao dia 4 de agosto no ano corrente
-  if (diferencaMes < 0 || (diferencaMes === 0 && hoje.getDate() < dataFundacao.getDate())) {
-    anos--;
-  }
-
-  return anos;
-};
-
-const anosTradicao = calcularAnosDeFundacao();
 
 // ─── Configuração das Fontes ───────────────────────────────────────────────
 // Poppins: usada para títulos (display)
@@ -50,13 +31,12 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://escolajerbs.com.br'),
   title: 'Escola JERBS | Berçário e Educação Infantil em Carapicuíba',
   description:
-    `A melhor escola infantil de Carapicuíba com ${anosTradicao} anos de tradição. Berçário especializado, Maternal e Pré-escola. Educação lúdica, afetuosa e segura. Agende sua visita!`,
+    'Berçário, maternal e pré-escola em Carapicuíba. Desde 1994, educação infantil com cuidado, brincadeiras e parceria com as famílias. Agende uma visita!',
   keywords: [
     'escola infantil Carapicuíba',
-    'melhor berçário Carapicuíba',
+    'berçário Carapicuíba',
     'educação infantil particular',
     'Escola JERBS',
-    'matrículas abertas 2025',
     'colégio infantil carapicuíba',
   ],
   icons: {
@@ -64,7 +44,6 @@ export const metadata: Metadata = {
     shortcut: '/images/icon-logo-jerbs.png',
     apple: '/images/icon-logo-jerbs.png',
   },
-  manifest: '/manifest.json',
   robots: {
     index: true,
     follow: true,
@@ -79,15 +58,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Escola JERBS | Educação que Transforma, Cuidado que Acolhe',
     description:
-      `${anosTradicao} anos formando gerações em Carapicuíba. Berçário, Maternal e Pré-escola com infraestrutura moderna e equipe qualificada.`,
+      'Desde 1994, formando gerações em Carapicuíba. Berçário, maternal e pré-escola com cuidado e educação lúdica.',
     url: 'https://escolajerbs.com.br',
     siteName: 'Escola JERBS',
     images: [
       {
-        url: '/images/hero-bg.jpg', // Usando a imagem da hero como destaque
-        width: 1200,
-        height: 630,
-        alt: 'Fachada da Escola JERBS',
+        url: '/images/logo-jerbs.png',
+        alt: 'Logo da Escola JERBS',
       },
     ],
     type: 'website',
@@ -96,8 +73,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Escola JERBS | Berçário e Educação Infantil',
-    description: `A melhor opção para a educação do seu filho em Carapicuíba com ${anosTradicao} anos de tradição.`,
-    images: ['/images/hero-bg.jpg'],
+    description: 'Berçário e educação infantil em Carapicuíba, com cuidado e educação lúdica desde 1994.',
+    images: ['/images/logo-jerbs.png'],
   },
 };
 
@@ -114,8 +91,7 @@ export default function RootLayout({
     'alternateName': 'Escola Infantil JERBS',
     'url': 'https://escolajerbs.com.br',
     'logo': 'https://escolajerbs.com.br/images/icon-logo-jerbs.png',
-    'image': 'https://escolajerbs.com.br/images/hero-bg.jpg',
-    'description': `Escola de Educação Infantil e Berçário em Carapicuíba com ${anosTradicao} anos de tradição.`,
+    'description': 'Escola de educação infantil e berçário em Carapicuíba desde 1994.',
     'address': {
       '@type': 'PostalAddress',
       'streetAddress': 'Rua Versalhes, 150',
@@ -124,17 +100,10 @@ export default function RootLayout({
       'postalCode': '06385-505',
       'addressCountry': 'BR'
     },
-    'geo': {
-      '@type': 'GeoCoordinates',
-      'latitude': -23.5234, // Exemplo, deve ser ajustado para a real
-      'longitude': -46.8406
-    },
     'telephone': '+551141885153',
-    'openingHours': 'Mo-Fr 07:00-18:00',
-    'priceRange': '$$',
     'sameAs': [
       'https://www.instagram.com/escolajerbs',
-      'https://www.facebook.com/escolajerbs'
+      'https://www.facebook.com/Escola.Jerbs/'
     ]
   };
 
@@ -148,6 +117,7 @@ export default function RootLayout({
       </head>
       <body className="bg-[#FDFAF6] antialiased overflow-x-hidden" suppressHydrationWarning>
         {children}
+        <AnalyticsConsent />
       </body>
     </html>
   );

@@ -176,7 +176,7 @@ export default function GaleriaSection() {
           buscarGaleria(),
           buscarGaleriaCompleta(),
         ]);
-        setItems(dadosSimples);
+        setItems(dadosSimples.slice(0, 5));
         setItemsCompletos(dadosCompletos);
       } catch (err) {
         console.error('Erro ao carregar galeria:', err);

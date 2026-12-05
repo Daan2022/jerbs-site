@@ -6,10 +6,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: baseUrl,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 1,
     },
-    // Se houverem outras páginas públicas futuras, elas devem ser adicionadas aqui
+    {
+      url: `${baseUrl}/politica-de-privacidade`,
+    },
   ];
 }

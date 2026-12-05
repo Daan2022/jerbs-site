@@ -7,12 +7,13 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type MouseEvent } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, MapPin, Award, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
 import Floating3DIcon from '@/components/Floating3DIcon';
 import { buscarSlidesHero, type SlideHero } from '@/services/heroService';
+import { trackAnalyticsEvent } from '@/services/analytics';
 
 // ─── Variantes de animação para os elementos do slide ─────────────────────
 const slideVariants = {
@@ -118,6 +119,11 @@ export default function HeroSection() {
 
   const slideAtual = slides[activeIndex];
 
+  const acompanharWhatsApp = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(event.currentTarget.hostname)) {
+      trackAnalyticsEvent({ name: 'whatsapp_click', origem: 'hero' });
+    }
+  };
 
   return (
     <section 
@@ -246,6 +252,7 @@ export default function HeroSection() {
                 <div className="flex flex-col sm:flex-row gap-4 mb-10 justify-center lg:justify-start">
                   <a
                     href={slideAtual.link_botao_principal}
+                    onClick={acompanharWhatsApp}
                     className="group flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-bold text-lg text-white bg-gradient-to-r from-[#008FC7] to-[#1C75BC] hover:shadow-xl hover:shadow-[#008FC7]/30 hover:-translate-y-1 transition-all duration-300"
                   >
                     {slideAtual.texto_botao_principal}
@@ -254,11 +261,18 @@ export default function HeroSection() {
 
                   <a
                     href={slideAtual.link_botao_secundario}
+                    onClick={acompanharWhatsApp}
                     className="flex items-center justify-center gap-2 px-8 py-4 rounded-2xl font-bold text-lg text-[#1C75BC] bg-white border-2 border-[#E0F4FF] hover:border-[#008FC7] hover:-translate-y-1 transition-all duration-300 shadow-sm"
                   >
                     {slideAtual.texto_botao_secundario}
                   </a>
                 </div>
+
+                {slideAtual.link_botao_principal !== '#contato' && slideAtual.link_botao_secundario !== '#contato' && (
+                  <a href="#contato" className="inline-flex items-center gap-2 mb-8 font-bold text-[#1C75BC] hover:underline">
+                    Agende uma Visita <ArrowRight className="w-4 h-4" />
+                  </a>
+                )}
 
                 {/* Estatísticas Rápidas */}
                 <div className="flex flex-wrap gap-3 sm:gap-4 justify-center lg:justify-start mb-16 lg:mb-0">

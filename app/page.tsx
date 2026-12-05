@@ -22,15 +22,23 @@ import SobreSection from '@/components/sections/SobreSection';
 import TurmasSection from '@/components/sections/TurmasSection';
 import DiferenciaisSection from '@/components/sections/DiferenciaisSection';
 import GaleriaSection from '@/components/sections/GaleriaSection';
+import InstagramSection from '@/components/sections/InstagramSection';
 import EstruturaSection from '@/components/sections/EstruturaSection';
 import ContatoSection from '@/components/sections/ContatoSection';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import VisitTracker from '@/components/VisitTracker';
+import { TurmaSelectionProvider } from '@/components/TurmaSelection';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 // ─── Componente da Página ──────────────────────────────────────────────────
 export default function HomePage() {
   return (
     <main className="relative">
+      <TurmaSelectionProvider>
       <VisitTracker />
       {/* ── Navegação Principal (fixa no topo) ── */}
       <Navbar />
@@ -59,6 +67,8 @@ export default function HomePage() {
       {/* ── 5. Galeria: Momentos Inesquecíveis ── */}
       <GaleriaSection />
 
+      <InstagramSection />
+
       <SectionDivider color="from-[#FFF3CC] via-[#FDFAF6] to-[#E0F4FF]" />
 
       {/* ── 6. Estrutura: Nossa Casa ── */}
@@ -69,6 +79,7 @@ export default function HomePage() {
 
       {/* ── Botão Flutuante WhatsApp ── */}
       <WhatsAppButton />
+      </TurmaSelectionProvider>
     </main>
   );
 }

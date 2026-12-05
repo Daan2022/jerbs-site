@@ -17,7 +17,8 @@ import {
   Layout, 
   Menu, 
   X,
-  School
+  School,
+  Instagram
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -119,6 +120,13 @@ export default function AdminLayout({
               icon={<ImageIcon size={22} />} 
               label="Galeria" 
               active={pathname === '/admin/galeria'}
+              onClick={() => setIsSidebarOpen(false)}
+            />
+            <NavItem
+              href="/admin/instagram"
+              icon={<Instagram size={22} />}
+              label="Instagram"
+              active={pathname === '/admin/instagram'}
               onClick={() => setIsSidebarOpen(false)}
             />
             <NavItem 

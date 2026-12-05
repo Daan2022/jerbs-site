@@ -18,6 +18,8 @@ import { buscarConfiguracoes, ConfiguracoesEscola } from '@/services/configuraco
 import { salvarLead } from '@/services/supabaseService';
 import Image from 'next/image';
 import { getGoogleReviews } from '@/app/actions/getReviews';
+import { encontrarFaixaDaTurma, useTurmaSelection } from '@/components/TurmaSelection';
+import { trackAnalyticsEvent } from '@/services/analytics';
 
 // ─── Interface para dados do formulário ───────────────────────────────────
 interface FormData {
@@ -33,10 +35,13 @@ interface FormData {
 
 // ─── Componente Principal ──────────────────────────────────────────────────
 export default function ContatoSection() {
+  const { selection } = useTurmaSelection();
   const [config, setConfig] = useState<ConfiguracoesEscola | null>(null);
   const [loading, setLoading] = useState(true);
+  const [enviando, setEnviando] = useState(false);
   const [etapa, setEtapa] = useState<number>(1);
   const [reviews, setReviews] = useState<any[]>([]);
+  const [faixaNaoEncontrada, setFaixaNaoEncontrada] = useState(false);
 
   useEffect(() => {
     async function fetchReviews() {
@@ -47,6 +52,15 @@ export default function ContatoSection() {
     }
     fetchReviews();
   }, []);
+
+  useEffect(() => {
+    if (!selection || loading) return;
+    const faixa = encontrarFaixaDaTurma(selection.nome, config?.faixas_etarias || []);
+    setFormData(prev => ({ ...prev, faixaEtaria: faixa || '' }));
+    setFaixaNaoEncontrada(!faixa);
+    setEtapa(1);
+    requestAnimationFrame(() => document.getElementById('contato')?.scrollIntoView());
+  }, [selection, config, loading]);
 
 
   // Estado do formulário
@@ -89,30 +103,41 @@ export default function ContatoSection() {
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === 'faixaEtaria') setFaixaNaoEncontrada(false);
   };
 
-  const proximaEtapa = () => setEtapa(prev => prev + 1);
+  const proximaEtapa = () => {
+    const digitos = formData.whatsapp.replace(/\D/g, '');
+    if (!formData.nomeResponsavel.trim() || digitos.length < 10 || digitos.length > 13 || !formData.faixaEtaria) {
+      alert('Informe seu nome, um WhatsApp válido com DDD e a faixa etária da criança.');
+      return;
+    }
+    setEtapa(prev => prev + 1);
+  };
   const etapaAnterior = () => setEtapa(prev => prev - 1);
 
   const enviarFormulario = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setEnviando(true);
     try {
       const ok = await salvarLead(formData);
       if (ok) {
         setEtapa(3); // Vai para o resumo/sucesso
+        trackAnalyticsEvent({ name: 'generate_lead' });
       } else {
         alert('Ocorreu um erro ao enviar seus dados. Por favor, tente novamente ou use o WhatsApp direto.');
       }
     } catch (error) {
       console.error('Erro no envio:', error);
+      alert('Ocorreu um erro ao enviar seus dados. Por favor, tente novamente ou use o WhatsApp direto.');
     } finally {
-      setLoading(false);
+      setEnviando(false);
     }
   };
 
   const reiniciarForm = () => {
     setEtapa(1);
+    setFaixaNaoEncontrada(false);
     setFormData({
       nomeResponsavel: '',
       whatsapp: '',
@@ -126,22 +151,22 @@ export default function ContatoSection() {
   };
 
   const gerarLinkWhatsApp = () => {
-    const msg = `Olá! Acabei de preencher o formulário no site.%0A%0A` +
-      `*Dados Principais:*%0A` +
-      `- Responsável: ${formData.nomeResponsavel}%0A` +
-      `- WhatsApp: ${formData.whatsapp}%0A` +
-      `- Criança: ${formData.nomeCrianca}%0A` +
-      `- Faixa Etária: ${formData.faixaEtaria}%0A` +
-      `- Idade Exata: ${formData.idadeExata || 'Não informada'}%0A%0A` +
-      `*Detalhes:*%0A` +
-      `- Turno: ${formData.turnoDesejado}%0A` +
-      `- Objetivo: ${formData.objetivo}%0A` +
+    const msg = `Olá! Acabei de preencher o formulário no site.\n\n` +
+      `*Dados Principais:*\n` +
+      `- Responsável: ${formData.nomeResponsavel}\n` +
+      `- WhatsApp: ${formData.whatsapp}\n` +
+      `- Criança: ${formData.nomeCrianca}\n` +
+      `- Faixa Etária: ${formData.faixaEtaria}\n` +
+      `- Idade Exata: ${formData.idadeExata || 'Não informada'}\n\n` +
+      `*Detalhes:*\n` +
+      `- Turno: ${formData.turnoDesejado}\n` +
+      `- Objetivo: ${formData.objetivo}\n` +
       `- Observações: ${formData.observacoes || 'Nenhuma'}`;
 
-    return `https://wa.me/55${config?.whatsapp.replace(/\D/g, '')}?text=${msg}`;
+    return `https://wa.me/55${config?.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
   };
 
-  if (loading) return null;
+  if (loading) return <section id="contato" className="py-24 text-center">Carregando contato...</section>;
 
   const CONTATO_INFOS = [
     { icon: <MapPin className="w-5 h-5" />, titulo: 'Endereço', valor: config?.endereco || '', cor: '#008FC7' },
@@ -196,28 +221,30 @@ export default function ContatoSection() {
                 {etapa === 1 && (
                   <motion.div key="etapa1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
                     <div>
-                      <label className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><User className="w-4 h-4 text-[#008FC7]" /> Nome do responsável</label>
-                      <input type="text" name="nomeResponsavel" value={formData.nomeResponsavel} onChange={handleChange} placeholder="Seu nome completo" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] focus:ring-2 focus:ring-[#008FC7]/20 outline-none transition-all" />
+                      <label htmlFor="nomeResponsavel" className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><User className="w-4 h-4 text-[#008FC7]" /> Nome do responsável</label>
+                      <input id="nomeResponsavel" type="text" name="nomeResponsavel" required autoComplete="name" value={formData.nomeResponsavel} onChange={handleChange} placeholder="Seu nome completo" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] focus:ring-2 focus:ring-[#008FC7]/20 outline-none transition-all" />
                     </div>
                     <div>
-                      <label className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><MessageCircle className="w-4 h-4 text-[#008FC7]" /> WhatsApp</label>
-                      <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleChange} placeholder="(11) 91234-5678" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] focus:ring-2 focus:ring-[#008FC7]/20 outline-none transition-all" />
+                      <label htmlFor="whatsapp" className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><MessageCircle className="w-4 h-4 text-[#008FC7]" /> WhatsApp</label>
+                      <input id="whatsapp" type="tel" name="whatsapp" required autoComplete="tel" value={formData.whatsapp} onChange={handleChange} placeholder="(11) 91234-5678" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] focus:ring-2 focus:ring-[#008FC7]/20 outline-none transition-all" />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
                       <div>
-                        <label className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Baby className="w-4 h-4 text-[#008FC7]" /> Nome da criança</label>
-                        <input type="text" name="nomeCrianca" value={formData.nomeCrianca} onChange={handleChange} placeholder="Nome do pequeno(a)" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] focus:ring-2 focus:ring-[#008FC7]/20 outline-none transition-all" />
+                        <label htmlFor="nomeCrianca" className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Baby className="w-4 h-4 text-[#008FC7]" /> Nome da criança</label>
+                        <input id="nomeCrianca" type="text" name="nomeCrianca" value={formData.nomeCrianca} onChange={handleChange} placeholder="Nome do pequeno(a)" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] focus:ring-2 focus:ring-[#008FC7]/20 outline-none transition-all" />
                       </div>
                       <div>
-                        <label className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Calendar className="w-4 h-4 text-[#008FC7]" /> Faixa etária (obrigatório)</label>
-                        <select name="faixaEtaria" value={formData.faixaEtaria} onChange={handleChange} className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all appearance-none cursor-pointer">
+                        <label htmlFor="faixaEtaria" className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Calendar className="w-4 h-4 text-[#008FC7]" /> Faixa etária (obrigatório)</label>
+                        <select id="faixaEtaria" name="faixaEtaria" required value={formData.faixaEtaria} onChange={handleChange} className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all appearance-none cursor-pointer">
+                          <option value="" className="bg-[#2D2D2D]">Selecione uma faixa etária</option>
                           {(config?.faixas_etarias || []).map(f => <option key={f} value={f} className="bg-[#2D2D2D]">{f}</option>)}
                         </select>
+                        {faixaNaoEncontrada && <p role="status" className="mt-2 text-sm text-white">Não foi possível identificar a faixa da turma. Selecione uma opção.</p>}
                       </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-bold text-white/80 mb-2 text-center sm:text-left">Idade exata (opcional)</label>
-                      <input type="text" name="idadeExata" value={formData.idadeExata} onChange={handleChange} placeholder="Ex.: 2 anos e 3 meses / 8 meses" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all" />
+                      <label htmlFor="idadeExata" className="block text-sm font-bold text-white/80 mb-2 text-center sm:text-left">Idade exata (opcional)</label>
+                      <input id="idadeExata" type="text" name="idadeExata" value={formData.idadeExata} onChange={handleChange} placeholder="Ex.: 2 anos e 3 meses / 8 meses" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all" />
                     </div>
                     <button onClick={proximaEtapa} disabled={!formData.nomeResponsavel || !formData.whatsapp} className="w-full mt-6 py-4 rounded-2xl bg-gradient-to-r from-[#008FC7] to-[#1C75BC] text-white font-bold flex items-center justify-center gap-2 hover:shadow-xl hover:shadow-[#008FC7]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                       Continuar <ChevronRight className="w-5 h-5" />
@@ -228,33 +255,33 @@ export default function ContatoSection() {
                 {etapa === 2 && (
                   <motion.div key="etapa2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
                     <div>
-                      <label className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Clock className="w-4 h-4 text-[#008FC7]" /> Turno desejado</label>
-                      <select name="turnoDesejado" value={formData.turnoDesejado} onChange={handleChange} className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all cursor-pointer">
+                      <label htmlFor="turnoDesejado" className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Clock className="w-4 h-4 text-[#008FC7]" /> Turno desejado</label>
+                      <select id="turnoDesejado" name="turnoDesejado" value={formData.turnoDesejado} onChange={handleChange} className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all cursor-pointer">
                         {(config?.turnos || []).map(t => <option key={t} value={t} className="bg-[#2D2D2D]">{t}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Target className="w-4 h-4 text-[#008FC7]" /> Objetivo</label>
-                      <select name="objetivo" value={formData.objetivo} onChange={handleChange} className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all cursor-pointer">
+                      <label htmlFor="objetivo" className="flex items-center gap-2 text-sm font-bold text-white/80 mb-2"><Target className="w-4 h-4 text-[#008FC7]" /> Objetivo</label>
+                      <select id="objetivo" name="objetivo" value={formData.objetivo} onChange={handleChange} className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all cursor-pointer">
                         {(config?.objetivos || []).map(o => <option key={o} value={o} className="bg-[#2D2D2D]">{o}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-bold text-white/80 mb-2">Observações (opcional)</label>
-                      <textarea name="observacoes" value={formData.observacoes} onChange={handleChange} rows={3} placeholder="Alguma informação importante?" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all resize-none" />
+                      <label htmlFor="observacoes" className="block text-sm font-bold text-white/80 mb-2">Observações (opcional)</label>
+                      <textarea id="observacoes" name="observacoes" value={formData.observacoes} onChange={handleChange} rows={3} placeholder="Alguma informação importante?" className="w-full px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-[#008FC7] outline-none transition-all resize-none" />
                     </div>
 
                     <div className="flex gap-4 pt-2">
                       <button onClick={etapaAnterior} className="flex-1 py-4 rounded-2xl border border-white/10 text-white font-bold flex items-center justify-center gap-2 hover:bg-white/5 transition-all">
                         <ArrowLeft className="w-5 h-5" /> Voltar
                       </button>
-                      <button onClick={enviarFormulario} className="flex-[2] py-4 rounded-2xl bg-gradient-to-r from-[#008FC7] to-[#1C75BC] text-white font-bold flex items-center justify-center gap-2 hover:shadow-xl hover:shadow-[#008FC7]/20 transition-all">
-                        Enviar <Send className="w-5 h-5" />
+                      <button onClick={enviarFormulario} disabled={enviando} className="flex-[2] py-4 rounded-2xl bg-gradient-to-r from-[#008FC7] to-[#1C75BC] text-white font-bold flex items-center justify-center gap-2 hover:shadow-xl hover:shadow-[#008FC7]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                        {enviando ? 'Enviando...' : 'Enviar'} <Send className="w-5 h-5" />
                       </button>
                     </div>
                     <p className="text-[10px] text-white/40 text-center leading-relaxed">
                       Ao enviar, você autoriza contato para retorno sobre matrícula (LGPD). <br />
-                      <span className="underline cursor-pointer hover:text-white transition-colors">Política de Privacidade</span>.
+                      <a href="/politica-de-privacidade" className="underline hover:text-white transition-colors">Política de Privacidade</a>.
                     </p>
                   </motion.div>
                 )}
@@ -281,9 +308,12 @@ export default function ContatoSection() {
                     </div>
 
                     <div className="w-full space-y-4">
-                      <a href={gerarLinkWhatsApp()} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 w-full py-4 rounded-2xl bg-[#25D366] text-white font-bold hover:shadow-xl hover:shadow-green-500/20 transition-all">
+                      <button type="button" onClick={() => {
+                        window.open(gerarLinkWhatsApp(), '_blank', 'noopener,noreferrer');
+                        trackAnalyticsEvent({ name: 'whatsapp_click', origem: 'apos_formulario' });
+                      }} className="flex items-center justify-center gap-3 w-full py-4 rounded-2xl bg-[#25D366] text-white font-bold hover:shadow-xl hover:shadow-green-500/20 transition-all">
                         <MessageCircle className="w-6 h-6" /> Abrir WhatsApp com mensagem pronta
-                      </a>
+                      </button>
                       <button onClick={reiniciarForm} className="w-full py-4 rounded-2xl border border-white/10 text-white font-bold hover:bg-white/5 transition-all">
                         Enviar outro contato
                       </button>
@@ -309,7 +339,7 @@ export default function ContatoSection() {
               <div className="mt-4 p-8 rounded-[32px] bg-gradient-to-br from-[#008FC7]/10 to-transparent border border-[#008FC7]/20">
                 <h4 className="text-white font-bold mb-2">Prefere falar agora?</h4>
                 <p className="text-white/60 text-sm mb-6">Nossa secretaria está disponível para tirar suas dúvidas em tempo real.</p>
-                <a href={`https://wa.me/55${config?.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[#008FC7] font-bold hover:gap-3 transition-all">
+                <a href={`https://wa.me/55${config?.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" onClick={() => trackAnalyticsEvent({ name: 'whatsapp_click', origem: 'contato' })} className="inline-flex items-center gap-2 text-[#008FC7] font-bold hover:gap-3 transition-all">
                   Chamar no WhatsApp <ChevronRight className="w-5 h-5" />
                 </a>
               </div>
@@ -407,6 +437,7 @@ export default function ContatoSection() {
             <div className="space-y-1">
               <p className="text-sm text-white/60 font-medium">© {new Date().getFullYear()} Escola JERBS · Carapicuíba, SP</p>
               <p className="text-xs text-white/30">Educação que Transforma · Todos os direitos reservados</p>
+              <a href="/politica-de-privacidade" className="text-xs text-white/60 underline hover:text-white">Política de Privacidade</a>
             </div>
           </div>
         </div>

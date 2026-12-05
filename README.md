@@ -69,6 +69,10 @@ npm run build
 npm start
 ```
 
+### Build com Docker
+
+O `.dockerignore` impede que arquivos `.env` locais sejam enviados no contexto do build. O Dockerfile precisa dos argumentos `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` durante o build; o workflow do GitHub Actions já os fornece a partir dos secrets configurados. Variáveis disponíveis apenas na execução do contêiner não substituem esses argumentos no build do Next.js.
+
 ---
 
 ## 🎨 Sistema de Design
@@ -112,6 +116,30 @@ Opções recomendadas:
 - **Resend** (email): Criar uma API Route em `/app/api/contato/route.ts`
 - **WhatsApp API**: Usar o link já configurado no componente
 - **Formspree**: Substituir o `onClick` pelo `action` do Formspree
+
+---
+
+## Instagram e cliques nas turmas
+
+Antes de publicar a seção do Instagram, execute `sql/instagram_publicacoes.sql` no SQL Editor do projeto Supabase. Depois, autorize cada administrador que poderá editar as publicações, substituindo o e-mail abaixo pelo e-mail da conta já cadastrada no Supabase Auth:
+
+```sql
+INSERT INTO public.escola_instagram_editores (user_id)
+SELECT id FROM auth.users WHERE email = 'email-do-administrador'
+ON CONFLICT DO NOTHING;
+```
+
+Confirme que a consulta inseriu uma linha. A autorização é individual e não concede edição a todas as contas autenticadas. Para remover o acesso de um editor, exclua sua linha dessa tabela pelo SQL Editor.
+
+No painel **Instagram**, cadastre até quatro links de posts ou Reels, em ordem, com um título e, opcionalmente, uma imagem enviada pelo painel. A imagem não é obtida automaticamente do Instagram; use somente imagens autorizadas. A seção aparece no site quando houver publicações cadastradas.
+
+Os botões das turmas enviam o evento `select_turma` ao GA4 apenas com o consentimento para Analytics. Os parâmetros `turma_id` e `turma_nome` não incluem dados pessoais. Para consultar esses parâmetros em relatórios personalizados, cadastre-os como dimensões personalizadas no GA4.
+
+Com o mesmo consentimento, o formulário envia `generate_lead` somente após o salvamento bem-sucedido. Os links de WhatsApp configurados nos slides e os botões de WhatsApp da página inicial enviam `whatsapp_click` com `origem` igual a `hero`, `flutuante`, `contato` ou `apos_formulario`. O link de privacidade para a secretaria e o DPO não faz parte dessa medição comercial. Cadastre `origem` como dimensão personalizada de evento no GA4 para consultá-la em relatórios. Os eventos não incluem dados do formulário; o clique no WhatsApp não confirma o envio da mensagem.
+
+A mensagem pronta é montada somente ao clicar no botão após o formulário, sem expor seus dados em um link no HTML que possa ser coletado como clique de saída. Antes de publicar, confira também as configurações de medição automática do GA4 e valide que nenhum evento contém dados pessoais.
+
+Após publicar, aceite o Analytics e confirme os eventos no Tempo real ou DebugView do GA4. Para Google Ads, vincule as contas e configure as conversões desejadas. Um clique no WhatsApp após o envio pode representar o mesmo contato: não some os dois eventos automaticamente como leads distintos.
 
 ---
 

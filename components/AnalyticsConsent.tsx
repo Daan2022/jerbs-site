@@ -22,7 +22,7 @@ export default function AnalyticsConsent() {
   const [ready, setReady] = useState(false);
   const [editing, setEditing] = useState(false);
   const lastPage = useRef<string | null>(null);
-  const publicPage = pathname === '/' || pathname === '/politica-de-privacidade';
+  const publicPage = ['/', '/politica-de-privacidade', '/privacidade', '/privacy'].includes(pathname);
 
   useEffect(() => {
     try {

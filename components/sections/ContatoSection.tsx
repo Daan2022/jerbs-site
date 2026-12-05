@@ -17,6 +17,7 @@ import {
 import { buscarConfiguracoes, ConfiguracoesEscola } from '@/services/configuracoesService';
 import { salvarLead } from '@/services/supabaseService';
 import Image from 'next/image';
+import Link from 'next/link';
 import { getGoogleReviews } from '@/app/actions/getReviews';
 import { encontrarFaixaDaTurma, useTurmaSelection } from '@/components/TurmaSelection';
 import { trackAnalyticsEvent } from '@/services/analytics';
@@ -436,8 +437,16 @@ export default function ContatoSection() {
             </div>
             <div className="space-y-1">
               <p className="text-sm text-white/60 font-medium">© {new Date().getFullYear()} Escola JERBS · Carapicuíba, SP</p>
-              <p className="text-xs text-white/30">Educação que Transforma · Todos os direitos reservados</p>
-              <a href="/politica-de-privacidade" className="text-xs text-white/60 underline hover:text-white">Política de Privacidade</a>
+              <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-3 gap-y-1 text-xs text-white/40">
+                <span>Educação que Transforma · Todos os direitos reservados</span>
+                <span>•</span>
+                <Link
+                  href="/politica-de-privacidade"
+                  className="hover:text-white transition-colors underline underline-offset-4"
+                >
+                  Política de Privacidade
+                </Link>
+              </div>
             </div>
           </div>
         </div>

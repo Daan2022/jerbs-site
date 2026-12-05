@@ -46,7 +46,7 @@ export default function AnalyticsConsent() {
     window['ga-disable-G-XD9K3J6TYK'] = false;
     if (!window.gtag) {
       window.dataLayer = window.dataLayer || [];
-      window.gtag = (...args: unknown[]) => { window.dataLayer.push(args); };
+      window.gtag = function () { window.dataLayer.push(arguments); };
       window.gtag('js', new Date());
     }
 

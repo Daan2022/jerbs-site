@@ -133,6 +133,12 @@ Confirme que a consulta inseriu uma linha. A autorização é individual e não 
 
 No painel **Instagram**, cadastre até quatro links de posts ou Reels, inclusive os que contêm o nome do perfil, em ordem, com um título e, opcionalmente, uma imagem. A imagem pode ser enviada do dispositivo ou buscada pelo botão **Buscar miniatura do Instagram**, após configurar a integração abaixo. Use somente imagens autorizadas. A seção aparece no site quando houver publicações cadastradas.
 
+### Otimização dos uploads
+
+Novos uploads JPEG, PNG e WebP estáticos são preparados no navegador como WebP com qualidade 85, preservando a proporção e transparência. O maior lado é limitado a 2560 pixels no fundo do banner, 1920 nas demais fotos e 1080 no Instagram. Se a versão gerada não for menor, o arquivo original é mantido, mesmo que ultrapasse essas dimensões. O navegador precisa suportar a criação de WebP; caso contrário, o painel informa o erro.
+
+GIF, SVG, imagens animadas e outros formatos são enviados sem conversão, com aviso, para preservar seu conteúdo. Links externos não são processados. Miniaturas buscadas na Meta recebem o mesmo tratamento no servidor, com limite de 1080 pixels e 8 MiB na imagem recebida; se a miniatura não puder ser processada, use o upload manual. A compressão pode ter perda visual discreta. Imagens existentes não são modificadas nem removidas automaticamente, e imagens substituídas ou enviadas sem salvar podem permanecer no Storage.
+
 ### Miniaturas do Instagram
 
 1. Execute `sql/instagram_conexao.sql` no mesmo projeto Supabase, depois da migração de publicações.

@@ -21,6 +21,7 @@ export default function InstagramAdmin() {
   const [existentes, setExistentes] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
+  const [erroCarregamento, setErroCarregamento] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [uploads, setUploads] = useState<number[]>([]);
@@ -32,13 +33,14 @@ export default function InstagramAdmin() {
   const carregar = async () => {
     setLoading(true);
     setErro('');
+    setErroCarregamento('');
     try {
       const itens = await buscarPublicacoesInstagram();
       setPosts(posicoes.map(posicao => itens.find(item => item.posicao === posicao) || vazio(posicao)));
       setExistentes(itens.map(item => item.posicao));
     } catch (error) {
       console.error('Erro ao carregar publicações do Instagram:', error);
-      setErro('Não foi possível carregar as publicações. Verifique a configuração do banco e tente novamente.');
+      setErroCarregamento('Não foi possível carregar as publicações. Verifique a configuração do banco e tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -210,11 +212,12 @@ export default function InstagramAdmin() {
           {conectando ? 'Conectando...' : 'Conectar Instagram'}
         </button>
       </header>
+      {erroCarregamento && <p role="alert" className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-200">{erroCarregamento}</p>}
       {erro && <p role="alert" className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-200">{erro}</p>}
       {mensagem && <p role="status" className="mb-6 rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-green-200">{mensagem}</p>}
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="animate-spin text-[#008FC7]" size={40} /></div>
-      ) : erro && existentes.length === 0 && posts.every(post => !post.titulo && !post.url_publicacao) ? (
+      ) : erroCarregamento && existentes.length === 0 && posts.every(post => !post.titulo && !post.url_publicacao) ? (
         <button type="button" onClick={carregar} className="rounded-xl bg-[#1C75BC] px-5 py-3 font-bold">Tentar novamente</button>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -235,7 +238,7 @@ export default function InstagramAdmin() {
                 {item.imagem_url && <p className="mt-2 text-xs text-white/50">Se alterar o link, use o botão abaixo para atualizar a imagem.</p>}
               </div>
               <fieldset disabled={buscando === item.posicao}>
-                <ImageUpload label="Imagem de prévia (opcional)" value={item.imagem_url || ''} onChange={url => atualizar(item.posicao, { imagem_url: url || null })} onUploadingChange={uploading => setUploads(current => uploading ? [...current, item.posicao] : current.filter(posicao => posicao !== item.posicao))} allowUrlInput={false} />
+                <ImageUpload label="Imagem de prévia (opcional)" value={item.imagem_url || ''} onChange={url => atualizar(item.posicao, { imagem_url: url || null })} onUploadingChange={uploading => setUploads(current => uploading ? [...current, item.posicao] : current.filter(posicao => posicao !== item.posicao))} allowUrlInput={false} maxDimension={1080} />
               </fieldset>
               <button type="button" onClick={() => buscarMiniatura(item)} disabled={buscando !== null || ocupado !== null || uploads.includes(item.posicao)} className="rounded-xl border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10 disabled:opacity-50">
                 {buscando === item.posicao ? 'Buscando miniatura...' : 'Buscar miniatura do Instagram'}

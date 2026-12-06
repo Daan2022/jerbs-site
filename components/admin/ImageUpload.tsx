@@ -11,6 +11,7 @@ import React, { useRef, useState } from 'react';
 import { Upload, X, ImageIcon, Loader2, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/services/supabaseClient';
+import { otimizarImagem } from '@/services/otimizarImagem';
 
 interface ImageUploadProps {
   label: string;
@@ -18,10 +19,11 @@ interface ImageUploadProps {
   onChange: (url: string) => void;
   onUploadingChange?: (uploading: boolean) => void;
   allowUrlInput?: boolean;
+  maxDimension?: number;
   className?: string;
 }
 
-export default function ImageUpload({ label, value, onChange, onUploadingChange, allowUrlInput = true, className = '' }: ImageUploadProps) {
+export default function ImageUpload({ label, value, onChange, onUploadingChange, allowUrlInput = true, maxDimension = 1920, className = '' }: ImageUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -34,15 +36,17 @@ export default function ImageUpload({ label, value, onChange, onUploadingChange,
 
     try {
       // Nome do arquivo único para evitar sobreposição
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
+      const { arquivo, extensao, aviso } = await otimizarImagem(file, maxDimension);
+      if (aviso) alert(aviso);
+      const fileName = `${Math.random()}.${extensao}`;
       const filePath = `uploads/${fileName}`;
 
       // Upload para o bucket 'escola_jerbs'
       const { data, error } = await supabase.storage
         .from('escola_jerbs')
-        .upload(filePath, file, {
+        .upload(filePath, arquivo, {
           cacheControl: '3600',
+          contentType: arquivo.type,
           upsert: false
         });
 
@@ -59,10 +63,11 @@ export default function ImageUpload({ label, value, onChange, onUploadingChange,
       onChange(publicUrl);
     } catch (error) {
       console.error('Erro no upload:', error);
-      alert('Erro ao fazer upload da imagem.');
+      alert(error instanceof Error ? `Erro ao fazer upload da imagem: ${error.message}` : 'Erro ao fazer upload da imagem.');
     } finally {
       setIsUploading(false);
       onUploadingChange?.(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -84,6 +89,7 @@ export default function ImageUpload({ label, value, onChange, onUploadingChange,
             type="text"
             placeholder="Cole a URL da imagem aqui..."
             value={value}
+            disabled={isUploading}
             onChange={(e) => onChange(e.target.value)}
             className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs focus:border-[#008FC7] outline-none transition-all"
           />
@@ -102,7 +108,7 @@ export default function ImageUpload({ label, value, onChange, onUploadingChange,
                 className="flex flex-col items-center gap-2"
               >
                 <Loader2 className="animate-spin text-[#008FC7]" size={32} />
-                <span className="text-xs font-bold text-white/40 uppercase tracking-widest">Enviando...</span>
+                <span className="text-xs font-bold text-white/40 uppercase tracking-widest">Preparando e enviando...</span>
               </motion.div>
             ) : value ? (
               <motion.div 

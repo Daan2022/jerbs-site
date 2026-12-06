@@ -54,6 +54,9 @@ export default function HeroAdmin() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [slideToDelete, setSlideToDelete] = useState<number | null>(null);
+  const [uploadFundo, setUploadFundo] = useState(false);
+  const [uploadDestaque, setUploadDestaque] = useState(false);
+  const uploading = uploadFundo || uploadDestaque;
 
   useEffect(() => {
     carregarDados();
@@ -94,7 +97,7 @@ export default function HeroAdmin() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingSlide) return;
+    if (!editingSlide || uploading) return;
 
     try {
       await salvarSlideHero(editingSlide);
@@ -196,7 +199,7 @@ export default function HeroAdmin() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-              onClick={() => setIsModalOpen(false)}
+              onClick={() => { if (!uploading) setIsModalOpen(false); }}
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -206,7 +209,7 @@ export default function HeroAdmin() {
             >
               <div className="flex justify-between items-center mb-8">
                 <h3 className="text-2xl font-bold">Editar Slide Hero</h3>
-                <button onClick={() => setIsModalOpen(false)} className="text-white/40 hover:text-white transition-colors">
+                <button disabled={uploading} onClick={() => setIsModalOpen(false)} className="text-white/40 hover:text-white transition-colors disabled:opacity-50">
                   <X size={24} />
                 </button>
               </div>
@@ -247,11 +250,14 @@ export default function HeroAdmin() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <ImageUpload 
                     label="Imagem de Fundo (Background)"
+                    maxDimension={2560}
+                    onUploadingChange={setUploadFundo}
                     value={editingSlide?.imagem_url_fundo || ''}
                     onChange={(url) => setEditingSlide(prev => prev ? { ...prev, imagem_url_fundo: url } : null)}
                   />
                   <ImageUpload 
                     label="Imagem de Destaque (Frente)"
+                    onUploadingChange={setUploadDestaque}
                     value={editingSlide?.imagem_url_destaque || ''}
                     onChange={(url) => setEditingSlide(prev => prev ? { ...prev, imagem_url_destaque: url } : null)}
                   />
@@ -297,14 +303,16 @@ export default function HeroAdmin() {
                 <div className="flex gap-4 pt-4">
                   <button
                     type="button"
+                    disabled={uploading}
                     onClick={() => setIsModalOpen(false)}
-                    className="flex-1 px-6 py-4 rounded-2xl bg-white/5 hover:bg-white/10 font-bold transition-all"
+                    className="flex-1 px-6 py-4 rounded-2xl bg-white/5 hover:bg-white/10 font-bold transition-all disabled:opacity-50"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#008FC7] to-[#1C75BC] font-bold transition-all flex items-center justify-center gap-2"
+                    disabled={uploading}
+                    className="flex-1 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#008FC7] to-[#1C75BC] font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     <Save size={20} />
                     Salvar Slide

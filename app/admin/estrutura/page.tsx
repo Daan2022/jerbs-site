@@ -40,6 +40,7 @@ export default function EstruturaAdmin() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<number | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     carregarDados();
@@ -76,7 +77,7 @@ export default function EstruturaAdmin() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingItem) return;
+    if (!editingItem || uploading) return;
 
     try {
       const ok = await salvarInstalacao(editingItem);
@@ -194,7 +195,7 @@ export default function EstruturaAdmin() {
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-              onClick={() => setIsModalOpen(false)}
+              onClick={() => { if (!uploading) setIsModalOpen(false); }}
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -204,7 +205,7 @@ export default function EstruturaAdmin() {
             >
               <div className="flex justify-between items-center mb-8">
                 <h3 className="text-2xl font-bold">{editingItem?.id ? 'Editar Ambiente' : 'Novo Ambiente'}</h3>
-                <button onClick={() => setIsModalOpen(false)} className="text-white/40 hover:text-white transition-colors">
+                <button disabled={uploading} onClick={() => setIsModalOpen(false)} className="text-white/40 hover:text-white transition-colors disabled:opacity-50">
                   <X size={24} />
                 </button>
               </div>
@@ -254,6 +255,7 @@ export default function EstruturaAdmin() {
                   <div className="space-y-4">
                     <ImageUpload 
                       label="Foto do Ambiente"
+                      onUploadingChange={setUploading}
                       value={editingItem?.imagem_url || ''}
                       onChange={(url) => setEditingItem(prev => prev ? { ...prev, imagem_url: url } : null)}
                     />
@@ -283,14 +285,16 @@ export default function EstruturaAdmin() {
                 <div className="flex gap-4 pt-4">
                   <button
                     type="button"
+                    disabled={uploading}
                     onClick={() => setIsModalOpen(false)}
-                    className="flex-1 px-6 py-4 rounded-2xl bg-white/5 hover:bg-white/10 font-bold transition-all"
+                    className="flex-1 px-6 py-4 rounded-2xl bg-white/5 hover:bg-white/10 font-bold transition-all disabled:opacity-50"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#008FC7] to-[#1C75BC] hover:shadow-xl hover:shadow-[#008FC7]/30 font-bold transition-all flex items-center justify-center gap-2"
+                    disabled={uploading}
+                    className="flex-1 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#008FC7] to-[#1C75BC] hover:shadow-xl hover:shadow-[#008FC7]/30 font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     <Save size={20} />
                     Salvar Ambiente

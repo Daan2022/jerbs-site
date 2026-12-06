@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { normalizarLinkInstagram } from '@/services/instagramService';
+import { otimizarImagemServidor } from '@/services/otimizarImagemServidor';
 import {
   bearer, clienteEditor, credenciaisValidas, descriptografar, erroInstagram, graph, InstagramServerError,
 } from '@/services/instagramServer';
@@ -93,7 +94,15 @@ export async function POST(request: Request) {
     }
     if (!encontrou) throw new InstagramServerError('A publicação não foi encontrada na conta conectada.');
     if (!imagem) throw new InstagramServerError('A Meta não disponibilizou a miniatura. Envie uma imagem manualmente.');
-    const { bytes, tipo } = await baixarImagem(imagem);
+    const baixada = await baixarImagem(imagem);
+    let otimizada: Awaited<ReturnType<typeof otimizarImagemServidor>>;
+    try {
+      otimizada = await otimizarImagemServidor(baixada.bytes, baixada.tipo, 1080);
+    } catch (error) {
+      console.error('Erro ao otimizar miniatura do Instagram:', error);
+      throw new InstagramServerError('Não foi possível otimizar a miniatura. Envie uma imagem manualmente.', 502);
+    }
+    const { bytes, tipo } = otimizada;
     const path = `uploads/instagram-${randomUUID()}.${tipos[tipo]}`;
     const upload = await client.storage.from('escola_jerbs').upload(path, bytes, { contentType: tipo, upsert: false });
     if (upload.error) throw new InstagramServerError('Não foi possível salvar a miniatura no armazenamento do site.', 502);

@@ -7,7 +7,7 @@ const ts = require('typescript');
 function load(file, dependencies) {
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   const code = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
   const module = { exports: {} };
   const localRequire = name => Object.hasOwn(dependencies, name) ? dependencies[name] : require(name);
@@ -58,10 +58,13 @@ test('conexão e miniatura exigem editor e preservam o token no servidor', async
   };
   const helper = load('services/instagramServer.ts', { '@supabase/supabase-js': { createClient: () => client } });
   const normalizer = load('services/instagramService.ts', { './supabaseClient': { supabase: client } });
+  const animation = load('services/imagemAnimada.ts', {});
+  const imageOptimizer = load('services/otimizarImagemServidor.ts', { './imagemAnimada': animation });
   const dependencies = {
     'next/server': { NextResponse: MockResponse },
     '@/services/instagramServer': helper,
     '@/services/instagramService': normalizer,
+    '@/services/otimizarImagemServidor': imageOptimizer,
   };
   const connect = load('app/api/instagram/conectar/route.ts', dependencies);
   const callback = load('app/api/instagram/callback/route.ts', dependencies);
@@ -70,6 +73,9 @@ test('conexão e miniatura exigem editor e preservam o token no servidor', async
   let mediaUrl = 'https://scontent.cdninstagram.com/thumb.jpg';
   let oversized = false;
   let remoteCalls = 0;
+  const imageBytes = await require('sharp')({
+    create: { width: 2200, height: 1400, channels: 3, background: '#2167ab' },
+  }).jpeg({ quality: 95 }).toBuffer();
   global.fetch = async (input, options) => {
     const url = new URL(input);
     remoteCalls++;
@@ -79,7 +85,8 @@ test('conexão e miniatura exigem editor e preservam o token no servidor', async
     if (url.pathname.endsWith('/999/media')) return Response.json({
       data: [{ shortcode: 'AbC_123', media_type: 'VIDEO', thumbnail_url: mediaUrl }],
     });
-    if (url.hostname === 'scontent.cdninstagram.com') return new Response(Buffer.from([0xff, 0xd8, 0xff]), {
+
+    if (url.hostname === 'scontent.cdninstagram.com') return new Response(imageBytes, {
       headers: { 'content-type': 'image/jpeg', ...(oversized ? { 'content-length': '9000000' } : {}) },
     });
     throw new Error('Unexpected request');
@@ -128,8 +135,12 @@ test('conexão e miniatura exigem editor e preservam o token no servidor', async
     });
     const image = await thumbnail.POST(imageRequest('https://www.instagram.com/school/reel/AbC_123/?a=1'));
     assert.equal(image.status, 200);
-    assert.match((await image.json()).url, /\/uploads\/instagram-.*\.jpg$/);
-    assert.equal(uploaded.options.contentType, 'image/jpeg');
+    assert.match((await image.json()).url, /\/uploads\/instagram-.*\.webp$/);
+    assert.equal(uploaded.options.contentType, 'image/webp');
+    assert.ok(uploaded.bytes.length < imageBytes.length);
+    const metadata = await require('sharp')(uploaded.bytes).metadata();
+    assert.equal(metadata.width, 1080);
+    assert.equal(metadata.height, 687);
     const uploadedBefore = uploaded;
     mediaUrl = 'https://evil.example/thumbnail.jpg';
     const rejected = await thumbnail.POST(imageRequest('https://instagram.com/reel/AbC_123/'));
@@ -149,4 +160,32 @@ test('conexão e miniatura exigem editor e preservam o token no servidor', async
     global.fetch = originalFetch;
     for (const key of Object.keys(environment)) delete process.env[key];
   }
+});
+
+test('erro de conexão não esconde o cadastro, mas falha de carregamento oferece nova tentativa', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const render = (erro, erroCarregamento) => {
+    const posts = [1, 2, 3, 4].map(posicao => ({ posicao, titulo: '', url_publicacao: '', imagem_url: null }));
+    const values = [posts, [], false, erro, erroCarregamento, '', null, [], false, null, false, ''];
+    let index = 0;
+    const icons = Object.fromEntries(['Instagram', 'Loader2', 'Save', 'Trash2'].map(name => [name, () => null]));
+    const dependencies = {
+      react: { useState: () => [values[index++], () => {}], useEffect: () => {} },
+      'lucide-react': icons,
+      '@/components/admin/ImageUpload': { __esModule: true, default: () => null },
+      '@/services/supabaseClient': { supabase: {} },
+      '@/services/instagramService': {},
+    };
+    const component = load('app/admin/instagram/page.tsx', dependencies).default;
+    return renderToStaticMarkup(React.createElement(component));
+  };
+  const connectionError = render('Erro de conexão', '');
+  assert.match(connectionError, /Erro de conexão/);
+  assert.match(connectionError, /id="link-1"/);
+  assert.doesNotMatch(connectionError, /Tentar novamente/);
+  const loadingError = render('', 'Erro ao carregar');
+  assert.match(loadingError, /Erro ao carregar/);
+  assert.match(loadingError, /Tentar novamente/);
+  assert.doesNotMatch(loadingError, /id="link-1"/);
 });

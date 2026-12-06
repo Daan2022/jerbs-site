@@ -10,6 +10,11 @@ services:
     environment:
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - META_APP_ID=${META_APP_ID:-}
+      - META_APP_SECRET=${META_APP_SECRET:-}
+      - META_CONFIG_ID=${META_CONFIG_ID:-}
+      - META_REDIRECT_URI=${META_REDIRECT_URI:-}
+      - META_TOKEN_ENCRYPTION_KEY=${META_TOKEN_ENCRYPTION_KEY:-}
 
     # -----------------------------------------------------
     # INÍCIO DA ALTERAÇÃO
